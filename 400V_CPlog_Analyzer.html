@@ -181,9 +181,9 @@ function yld(o){
  <div class="card sc"><button class="png" data-n="yield_${g}_${bm}" data-t="良率趨勢　${gl}" data-s="總 die ${L(TN)}｜PASS ${L(TP)}｜總良率 ${TY.toFixed(2)}%｜藍線＝良率，橘柱＝${lb}">⬇ PNG</button>${s}</div>
  <div class="card sc"><table><tr><th>${{w:'Wafer',l:'Lot',c:'站別',m:'月份',k:'週別'}[g]}</th><th>Wafer 片數</th><th>測試 die</th><th>Pass</th><th>Fail</th><th>良率 %</th></tr>${A.map(e=>`<tr><td>${esc(e.k)}</td><td>${e.wf}</td><td>${L(e.n)}</td><td>${L(e.p)}</td><td>${L(e.n-e.p)}</td><td>${e.y.toFixed(2)}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td>${L(TW)}</td><td>${L(TN)}</td><td>${L(TP)}</td><td>${L(TN-TP)}</td><td>${TY.toFixed(2)}</td></tr></table></div>`;
 }
-async function exp(btn,ret){
- const el=btn.closest('.card').querySelector('svg,canvas'),cs=getComputedStyle(document.documentElement),bg=cs.getPropertyValue('--card').trim()||'#fff',fg=cs.getPropertyValue('--fg').trim()||'#000',mu=cs.getPropertyValue('--mut').trim()||'#666',P=16,T=btn.dataset.t,Sb=btn.dataset.s,hh=(T?26:0)+(Sb?20:0),isS=el instanceof SVGElement,lg=JSON.parse(btn.dataset.lg||'[]'),lh=lg.length?lg.length*18+12:0;
- let img,w,h,sc=isS?2:3;
+async function exp(btn,ret,sc0,nolg){
+ const el=btn.closest('.card').querySelector('svg,canvas'),cs=getComputedStyle(document.documentElement),bg=cs.getPropertyValue('--card').trim()||'#fff',fg=cs.getPropertyValue('--fg').trim()||'#000',mu=cs.getPropertyValue('--mut').trim()||'#666',P=16,T=btn.dataset.t,Sb=btn.dataset.s,hh=(T?26:0)+(Sb?20:0),isS=el instanceof SVGElement,lg=nolg?[]:JSON.parse(btn.dataset.lg||'[]'),lh=lg.length?lg.length*18+12:0;
+ let img,w,h,sc=sc0||(isS?2:3);
  if(isS){const vb=el.viewBox.baseVal;w=vb.width;h=vb.height;
   const cl=el.cloneNode(true),oa=[el,...el.querySelectorAll('*')],ca=[cl,...cl.querySelectorAll('*')];
   oa.forEach((o,i)=>{const c=getComputedStyle(o);['fill','stroke','stroke-width','stroke-dasharray','font-size','font-family','text-anchor'].forEach(p=>ca[i].style.setProperty(p,c.getPropertyValue(p)))});
@@ -202,12 +202,23 @@ async function exp(btn,ret){
 $('#out').addEventListener('click',e=>{const b=e.target.closest('.png');if(b)exp(b).catch(()=>alert('PNG 匯出失敗'))});
 $('#all').onclick=async()=>{
  const bs=[...document.querySelectorAll('#out .png')];if(!bs.length)return;
- const cs=[];for(const b of bs)cs.push(await exp(b,true));
- const cols=S.t==='heat'?Math.min(cs.length,4):1,gap=24,cw=Math.max(...cs.map(c=>c.width)),ch=Math.max(...cs.map(c=>c.height)),rows=Math.ceil(cs.length/cols),
-  o=document.createElement('canvas'),bg=getComputedStyle(document.documentElement).getPropertyValue('--card').trim()||'#fff';
- o.width=cols*cw+(cols+1)*gap;o.height=rows*ch+(rows+1)*gap;
+ const hm=S.t==='heat',cols=hm?5:1,gap=24,rows=Math.ceil(bs.length/cols),cs0=getComputedStyle(document.documentElement),
+  bg=cs0.getPropertyValue('--card').trim()||'#fff',fg=cs0.getPropertyValue('--fg').trim()||'#000',FF='system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif';
+ let sc=0,lgs=[];
+ if(hm){const t0=await exp(bs[0],true,1,true);sc=Math.min(3,Math.sqrt(14e6/((cols*t0.width+(cols+1)*gap)*(rows*t0.height+(rows+1)*gap+120))));
+  if(S.item<0){const bc={},bn=n=>W[0].names.find(t=>t.startsWith('B'+n+'_'))||'';W.filter(w=>w.on).forEach(w=>w.rows.forEach(r=>bc[r.bin]=(bc[r.bin]||0)+1));
+   lgs=Object.keys(bc).map(Number).sort((a,b)=>a-b).map(k=>[binc(k),`Bin${k}${k===1?' 良品':bn(k)?' · '+bn(k):' Fail'} (${bc[k].toLocaleString()})`])}}
+ const cs=[];for(const b of bs)cs.push(await exp(b,true,sc,hm));
+ const s1=hm?sc:1,gp=gap*s1,cw=Math.max(...cs.map(c=>c.width)),ch=Math.max(...cs.map(c=>c.height)),LR=2,lh=lgs.length?(LR*24+20)*s1:0,
+  o=document.createElement('canvas');o.width=cols*cw+(cols+1)*gp;o.height=rows*ch+(rows+1)*gp+lh;
  const g=o.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,o.width,o.height);
- cs.forEach((c,i)=>g.drawImage(c,gap+(i%cols)*(cw+gap),gap+Math.floor(i/cols)*(ch+gap)));
+ cs.forEach((c,i)=>g.drawImage(c,gp+(i%cols)*(cw+gp),gp+Math.floor(i/cols)*(ch+gp)));
+ if(lgs.length){g.font=`${13*s1}px ${FF}`;const nc=Math.ceil(lgs.length/LR),cwid=[];
+  for(let c=0;c<nc;c++)cwid.push(Math.max(...lgs.slice(c*LR,c*LR+LR).map(x=>g.measureText(x[1]).width))+36*s1);
+  let x0=(o.width-cwid.reduce((a,b)=>a+b,0))/2;const y0=rows*ch+(rows+1)*gp+6*s1;
+  lgs.forEach((x,i)=>{const c=Math.floor(i/LR),r=i%LR,cx=x0+cwid.slice(0,c).reduce((a,b)=>a+b,0),cy=y0+r*24*s1;
+   g.fillStyle=x[0];g.fillRect(cx,cy,14*s1,14*s1);g.strokeStyle='#555';g.lineWidth=s1;g.strokeRect(cx,cy,14*s1,14*s1);
+   g.fillStyle=fg;g.textBaseline='middle';g.fillText(x[1],cx+20*s1,cy+7*s1)})}
  o.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(S.t+'_'+(S.t==='par'||S.t==='yld'?'':$('#item').selectedOptions[0].text+'_')+'all.png').replace(/[\\/:*?"<>|\s]+/g,'_');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)});
 };
 $('#fi').onchange=e=>load(e.target.files);
